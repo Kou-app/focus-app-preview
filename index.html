@@ -22,7 +22,7 @@
 :root[data-k=pot]{--ac:#a6472a;--ground:#f3e0ca}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--ground);color:var(--ink);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;font-weight:500;font-size:17px;line-height:1.75}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;font-weight:500;font-size:17px;line-height:1.75;text-wrap:pretty}
 h1,h2,h3,p,dl,dd,ul{margin:0}
 h1,h2{font-family:"Kaisei Decol","Hiragino Mincho ProN","Noto Serif JP",serif;font-weight:700;line-height:1.36;text-wrap:balance}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .wrap{max-width:1060px;margin:0 auto;padding:0 18px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px}
 .name{font-family:"Kaisei Decol","Hiragino Mincho ProN",serif;font-weight:700;font-size:22px}
-.name small{font-family:"Zen Maru Gothic",sans-serif;font-size:14px;margin-left:8px;color:var(--mid);font-weight:700}
+#t-name{white-space:nowrap;margin-right:8px}.name small{font-family:"Zen Maru Gothic",sans-serif;font-size:14px;color:var(--mid);font-weight:700;display:inline-block;white-space:nowrap}
 .lang{min-height:44px;min-width:44px;padding:0 14px;border:2px solid var(--ink);border-radius:12px;background:none;font-weight:700;font-size:15px}
 .hero{padding-bottom:34px}
 .hero h1{font-size:clamp(25px,7.1vw,50px);margin:2px 0 10px}
@@ -44,7 +44,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .go{display:block;width:100%;max-width:420px;min-height:66px;margin:0 auto;border:3px solid var(--ink);border-radius:18px;background:var(--ac);color:#fff;font-weight:700;font-size:23px;box-shadow:0 6px 0 var(--ink);transition:transform .08s,box-shadow .08s}
 .go:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
 .go[disabled]{background:var(--paper);color:var(--ink);box-shadow:none;cursor:default;opacity:1}
-.note{margin-top:14px;color:var(--mid);font-size:16px}
+.note{margin-top:14px;color:var(--mid);font-size:16px;text-wrap:balance}.note span{display:inline-block}
 .links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px;padding:0;list-style:none}
 .links a{display:grid;place-items:center;min-height:48px;padding:0 20px;border:2px solid var(--ink);border-radius:14px;color:var(--ink);font-weight:700;text-decoration:none}
 section.pad{padding:42px 0}
@@ -844,19 +844,21 @@ async function send(e, wait) {
 }
 function draw(cv, kk, st, s, el) { const N = 420; cv.width = cv.height = N; const x = cv.getContext('2d'); x.scale(N / 1080, N / 1080); const T = { crane: 120, stone: st === 'done' ? 170 : 290, pot: st === 'done' ? 440 : 330 }[kk]; APPSC[kk](x, 1080, T, { st, s, t: 1.2, ph: 2.1, p: el, n: 0, red: true }); }
 function links() { const u = $('links'); u.textContent = ''; const L0 = Object.entries(CONFIG.links).filter(([, v]) => /^https:\/\//.test(v)); if (voted[k]) for (const [n, v] of L0) { const li = document.createElement('li'), a = document.createElement('a'); a.href = v; a.textContent = n; a.rel = 'noopener'; a.target = '_blank'; a.addEventListener('click', () => send('follow')); li.append(a); u.append(li); } return L0.length; }
+const say = s => $('t-note').replaceChildren(...(L === 'ja' ? s.match(/[^。]+。?/g) : [s]).map(x => Object.assign(document.createElement('span'), { textContent: x })));
 function render() {
   const t = TEXT[L], c = t[k]; document.documentElement.lang = L; document.documentElement.dataset.k = k;
+  document.title = L === 'en' ? `${c.name} (working title): ${c.h1.join(' ').replace(/\.$/, '')}` : `${c.name}（仮称）${c.h1.join('').replace(/。$/, '')}`;
   $('t-name').textContent = c.name; $('t-dev').textContent = t.dev; $('lang').textContent = t.lang; $('lang').setAttribute('aria-label', t.langL);
   $('t-h1').replaceChildren(...c.h1.map(s => Object.assign(document.createElement('span'), { textContent: s }))); if (L === 'en') $('t-h1').firstChild.after(' ');
   $('t-lead').textContent = c.lead; $('t-ask').replaceChildren(...t.ask.map(s => Object.assign(document.createElement('span'), { textContent: s }))); $('t-how').textContent = t.how; $('t-facts').textContent = t.facts; $('t-others').textContent = t.others; $('t-foot').textContent = t.foot;
-  const go = $('go'); go.textContent = voted[k] ? (CONFIG.endpoint ? t.wanted : t.wantedx) : t.want; go.disabled = !!voted[k]; const n = links(); $('t-note').textContent = !CONFIG.endpoint ? t.note0x : voted[k] ? (n ? t.thanks : t.soon) : t.note0;
+  const go = $('go'); go.textContent = voted[k] ? (CONFIG.endpoint ? t.wanted : t.wantedx) : t.want; go.disabled = !!voted[k]; const n = links(); say(!CONFIG.endpoint ? t.note0x : voted[k] ? (n ? t.thanks : t.soon) : t.note0);
   $('steps').replaceChildren(...c.steps.map(([a, b], i) => { const li = document.createElement('li'), cv = document.createElement('canvas'), d = document.createElement('div'), h = document.createElement('b'); cv.setAttribute('aria-hidden', 'true'); h.textContent = a; d.append(h, b); li.append(cv, d); draw(cv, k, ['home', 'work', 'done'][i], i === 2 ? 3 : 1, .5); return li; }));
   $('facts').replaceChildren(...[...t.f, CONFIG.endpoint ? t.priv : t.privx].map(([a, b]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; d.append(dt, dd); return d; }));
   $('others').replaceChildren(...KS.filter(x => x !== k).map(kk => { const li = document.createElement('li'), b = document.createElement('button'), cv = document.createElement('canvas'), n = document.createElement('b'), s = document.createElement('span'); b.type = 'button'; b.className = 'other'; cv.setAttribute('aria-hidden', 'true'); n.textContent = t[kk].h1.join(L === 'en' ? ' ' : ''); s.textContent = t.tryIt; b.append(cv, n, s); draw(cv, kk, 'home', 1, 0); b.addEventListener('click', () => { pick(kk); scrollTo({ top: 0 }); }); li.append(b); return li; }));
   const b = G1.tile(...G1.weave(BANDS[k])); document.documentElement.style.setProperty('--band', `url(${b.toDataURL()})`); document.documentElement.style.setProperty('--bandw', b.width / 2 + 'px');
 }
 function pick(kk) { if (kk === k) return; k = kk; demo.setK(kk); try { history.replaceState(null, '', '#' + kk); } catch (e) { /* 埋め込み表示では省略 */ } render(); send('theme'); }
-$('go').addEventListener('click', async () => { if (voted[k]) return; const go = $('go'), kk = k; go.disabled = true; const ok = await send('want', true); if (!ok) { go.disabled = false; $('t-note').textContent = TEXT[L].fail; return; } voted[kk] = 1; if (CONFIG.endpoint) try { localStorage.setItem('g1vote.v1', JSON.stringify(voted)); } catch (e) { /* 保存できない場合は、この表示中だけ有効 */ } render(); });
+$('go').addEventListener('click', async () => { if (voted[k]) return; const go = $('go'), kk = k; go.disabled = true; const ok = await send('want', true); if (!ok) { go.disabled = false; say(TEXT[L].fail); return; } voted[kk] = 1; if (CONFIG.endpoint) try { localStorage.setItem('g1vote.v1', JSON.stringify(voted)); } catch (e) { /* 保存できない場合は、この表示中だけ有効 */ } render(); });
 $('lang').addEventListener('click', () => { L = L === 'ja' ? 'en' : 'ja'; demo.setLang(L); render(); });
 const seen = {}, demo = mountApp($('demo'), { lp: true, k, lang: L, on: n => { const e = { start: 'demo_start', peek: 'demo_peek', done: 'demo_done', cut: 'demo_cut' }[n]; if (e && !seen[e + k]) { seen[e + k] = 1; send(e); } } });
 window.demo = demo; render(); send('view');
